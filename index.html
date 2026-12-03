@@ -14,20 +14,21 @@
   <style>
     html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; margin: 0; padding: 0; }
     * { -webkit-tap-highlight-color: transparent; outline: none; }
-    body { font-family: 'Prompt', sans-serif; background: linear-gradient(135deg, #fdf4f8 0%, #f3e8ff 50%, #e0e7ff 100%); min-height: 100vh; touch-action: manipulation; display: flex; align-items: center; justify-content: center; position: relative; }
-    .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(25px); border-radius: 2rem; border: 1.5px solid rgba(255, 255, 255, 1); box-shadow: 0 20px 45px rgba(219, 39, 119, 0.08); }
+    body { font-family: 'Prompt', sans-serif; background: linear-gradient(135deg, #fdf4f8 0%, #f3e8ff 50%, #e0e7ff 100%); min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; position: relative; }
+    
+    .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px); border-radius: 2rem; border: 1px solid rgba(255, 255, 255, 1); box-shadow: 0 15px 35px rgba(219, 39, 119, 0.08); }
     
     #loginScreen { display: flex; position: fixed; inset: 0; background: #ffffff; z-index: 99999; align-items: center; justify-content: center; padding: 1rem; }
-    #appContent { display: none; width: 100%; max-width: 32rem; margin: 1rem; }
+    #appContent { display: none; width: 100%; max-width: 32rem; margin: 1rem; padding-bottom: 5rem; }
   </style>
 </head>
-<body class="p-4">
+<body class="p-4 md:p-8">
 
   <div id="toast" class="fixed top-6 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-xl opacity-0 pointer-events-none z-[200] transition-all duration-300 font-medium text-sm whitespace-nowrap">
     แจ้งเตือน
   </div>
 
-  <!-- หน้าล็อกอิน -->
+  <!-- 🤍 หน้าล็อกอิน -->
   <div id="loginScreen">
     <div class="glass w-full max-w-sm p-8 flex flex-col items-center shadow-2xl border border-pink-100">
       <div class="w-16 h-16 bg-gradient-to-tr from-pink-100 to-purple-100 rounded-3xl flex items-center justify-center text-3xl mb-4 shadow-inner">🤍</div>
@@ -37,30 +38,35 @@
       <input type="text" id="loginUser" class="w-full p-3.5 mb-3.5 rounded-2xl border border-purple-100 focus:border-pink-300 text-center font-medium text-sm bg-gray-50/50 focus:bg-white shadow-sm transition-all" placeholder="ชื่อผู้ใช้ (Username)" autocomplete="off">
       <input type="password" id="loginPass" class="w-full p-3.5 mb-6 rounded-2xl border border-purple-100 focus:border-pink-300 text-center font-medium text-sm bg-gray-50/50 focus:bg-white shadow-sm transition-all" placeholder="รหัสผ่าน (Password)" autocomplete="current-password">
       
-      <button id="loginBtn" onclick="doLogin()" class="w-full bg-gradient-to-r from-pink-400 to-purple-400 hover:from-pink-500 hover:to-purple-500 text-white font-semibold text-base py-3.5 rounded-2xl shadow-md">
+      <button id="loginBtn" onclick="doLogin()" class="w-full bg-gradient-to-r from-pink-400 to-purple-400 text-white font-semibold text-base py-3.5 rounded-2xl shadow-md active:scale-95 transition-transform">
         🔓 เข้าสู่ระบบ
       </button>
     </div>
   </div>
 
-  <!-- หน้าหลักแอป -->
-  <div id="appContent" class="glass p-5 md:p-8 relative z-10">
+  <!-- 📱 หน้าหลักแอป -->
+  <div id="appContent" class="glass p-5 relative z-10">
+    
     <h1 class="text-2xl font-bold text-center text-gray-800 mb-0.5 mt-2">💖 เสกข้อความส่งลูกค้า</h1>
     <p class="text-center text-[11px] font-medium text-pink-400 mb-1 tracking-widest uppercase">💅</p>
     <p class="text-center text-xs text-pink-600 mb-4 font-semibold">เลือกแอป > วางข้อมูล > จิ้มวัน > ก๊อปส่งเลย!</p>
-    <p class="text-center text-xs text-purple-600 mb-5 font-medium">ยินดีต้อนรับคุณ: <span id="displayUsername" class="text-gray-800 bg-purple-50 px-2.5 py-1 rounded-lg font-semibold"></span></p>
+    <p class="text-center text-xs text-purple-600 mb-5 font-medium">
+      ยินดีต้อนรับคุณ: <span id="displayUsername" class="text-gray-800 bg-purple-50 px-2.5 py-1 rounded-lg font-semibold"></span>
+    </p>
     
+    <!-- กล่องผลลัพธ์ข้อความ -->
     <div id="resultBox" class="hidden mb-5 bg-gradient-to-br from-pink-50/60 to-purple-50/60 p-4 rounded-2xl border border-pink-200/60 shadow-sm">
       <label class="block text-center font-bold text-pink-600 text-sm mb-2">🌸 ข้อความพร้อมส่งลูกค้า 🌸</label>
       <textarea id="finalText" rows="14" class="w-full p-3.5 rounded-xl border border-pink-100 text-gray-700 font-normal text-xs md:text-sm resize-y focus:outline-none bg-white/90 leading-relaxed break-all shadow-inner" spellcheck="false" readonly></textarea>
-      <button onclick="copyFinalText()" class="w-full mt-3 bg-gradient-to-r from-pink-400 to-purple-400 text-white font-semibold text-sm py-3 rounded-xl shadow-sm">
+      <button onclick="copyFinalText()" class="w-full mt-3 bg-gradient-to-r from-pink-400 to-purple-400 text-white font-semibold text-sm py-3 rounded-xl shadow-sm active:scale-95 transition-transform">
         📋 ก๊อปปี้ส่งลูกค้าเลยแม่!
       </button>
     </div>
 
+    <!-- 1. เมนูเลือกแอป -->
     <label class="block text-xs font-bold mb-2 text-gray-600">1. เลือกแอปที่ลูกค้าซื้อ 🛍️📦</label>
-    <div class="mb-5">
-      <select id="selectedApp" class="w-full p-3.5 border-2 border-purple-200 focus:border-pink-300 rounded-2xl font-semibold text-sm text-purple-700 bg-white shadow-sm transition-all">
+    <div class="mb-4">
+      <select id="selectedApp" class="w-full p-3.5 border-2 border-purple-200 focus:border-pink-300 rounded-2xl font-semibold text-sm text-purple-700 bg-white shadow-sm transition-all outline-none">
         <option value="Meitu">✨ Meitu</option>
         <option value="Wink">✨ Wink</option>
         <option value="Beautycam">✨ Beautycam</option>
@@ -69,63 +75,79 @@
       </select>
     </div>
 
+    <!-- ช่องพิมพ์ชื่อแอปเอง -->
     <div id="customAppBox" class="mb-5 hidden">
-      <input type="text" id="customAppName" class="w-full p-3 border border-purple-200 rounded-2xl text-xs font-medium bg-white shadow-sm" placeholder="พิมพ์ชื่อแอปเองตรงนี้..." autocomplete="off">
+      <input type="text" id="customAppName" class="w-full p-3.5 border-2 border-pink-200 focus:border-pink-400 rounded-2xl text-sm font-medium bg-white shadow-sm outline-none" placeholder="พิมพ์ชื่อแอปเองตรงนี้..." autocomplete="off">
     </div>
 
-    <div class="flex justify-between items-end mb-2">
+    <!-- 2. วางข้อมูล -->
+    <div class="flex justify-between items-end mb-2 mt-2">
       <label class="block text-xs font-bold text-gray-600">2. วางข้อมูลตรงนี้ 👇</label>
-      <button type="button" onclick="resetAll()" class="bg-gray-50 hover:bg-gray-100 text-gray-500 border border-gray-200 px-3 py-1 rounded-full text-[11px] font-medium shadow-sm">🔄 ล้างข้อมูลใหม่</button>
+      <button type="button" onclick="resetAll()" class="bg-gray-50 hover:bg-gray-100 text-gray-500 border border-gray-200 px-3 py-1 rounded-full text-[11px] font-medium shadow-sm active:scale-95 transition-transform">🔄 ล้างข้อมูลใหม่</button>
     </div>
-    <textarea id="rawData" rows="3" class="w-full p-3.5 border border-purple-100 focus:border-pink-300 rounded-2xl mb-5 break-all text-xs shadow-sm bg-white/70" placeholder="วางข้อมูลบัญชีหรือรหัสผ่านลงตรงนี้ได้เลย..." spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+    <textarea id="rawData" rows="4" class="w-full p-3.5 border-2 border-purple-200 focus:border-pink-300 rounded-2xl mb-3 break-all text-xs shadow-sm bg-white/70 outline-none transition-all" placeholder="วางข้อมูลบัญชีหรือรหัสผ่านลงตรงนี้ได้เลย..." spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+
+    <!-- เลือกประเทศหน้าเบอร์ (กรณีล็อกอินเบอร์โทร) -->
+    <div class="mb-5">
+      <label class="block text-xs font-bold mb-1.5 text-gray-600">🌍 ประเทศหน้าเบอร์ (กรณีใช้เบอร์โทร)</label>
+      <select id="phoneCountrySelect" class="w-full p-3 border-2 border-purple-200 focus:border-pink-300 rounded-2xl font-semibold text-xs text-purple-700 bg-white shadow-sm transition-all outline-none">
+        <option value="auto">✨ อัตโนมัติ (เดาจากเบอร์/ข้อความ)</option>
+        <option value="🇨🇦 +1 (Canada)">🇨🇦 +1 (Canada)</option>
+        <option value="🇮🇩 +62 (Indonesia)">🇮🇩 +62 (Indonesia)</option>
+        <option value="🇭🇰 +852 (HongKong)">🇭🇰 +852 (HongKong)</option>
+        <option value="🇨🇳 +86 (China)">🇨🇳 +86 (China)</option>
+      </select>
+    </div>
     
+    <!-- 3. เลือกระยะเวลา -->
     <label class="block text-xs font-bold mb-2 text-gray-600">3. เลือกระยะเวลา (กดปุ๊บคำนวณปั๊บ)</label>
     <div class="grid grid-cols-3 gap-2.5 mb-4">
-      <button type="button" onclick="generateText(1)" class="bg-white/70 hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl text-sm">1 วัน</button>
-      <button type="button" onclick="generateText(3)" class="bg-white/70 hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl text-sm">3 วัน</button>
-      <button type="button" onclick="generateText(5)" class="bg-white/70 hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl text-sm">5 วัน</button>
-      <button type="button" onclick="generateText(7)" class="bg-white/70 hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl text-sm">7 วัน</button>
-      <button type="button" onclick="generateText(14)" class="bg-white/70 hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl text-sm">14 วัน</button>
-      <button type="button" onclick="generateText(28)" class="bg-white/70 hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-2.5 rounded-xl text-sm">28 วัน</button>
+      <button type="button" onclick="generateText(1)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">1 วัน</button>
+      <button type="button" onclick="generateText(3)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">3 วัน</button>
+      <button type="button" onclick="generateText(5)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">5 วัน</button>
+      <button type="button" onclick="generateText(7)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">7 วัน</button>
+      <button type="button" onclick="generateText(14)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">14 วัน</button>
+      <button type="button" onclick="generateText(28)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">28 วัน</button>
     </div>
     
+    <!-- พิมพ์วันเอง -->
     <div class="flex items-center gap-2.5 mb-2">
-      <span class="text-xs font-bold text-gray-600">หรือพิมพ์วันเอง:</span>
-      <input type="tel" id="customDays" onkeypress="handleEnter(event)" class="w-20 p-2.5 border border-purple-100 focus:border-pink-300 rounded-xl text-center font-semibold text-sm shadow-xs bg-white/70" placeholder="ระบุวัน" spellcheck="false">
-      <button type="button" onclick="generateCustomText()" class="flex-1 bg-purple-400 hover:bg-purple-500 text-white font-semibold py-2.5 rounded-xl text-sm">ตกลง</button>
+      <span class="text-xs font-bold text-gray-600 whitespace-nowrap">หรือพิมพ์วันเอง:</span>
+      <input type="tel" id="customDays" onkeypress="handleEnter(event)" class="w-20 p-3 border-2 border-purple-200 focus:border-pink-300 rounded-xl text-center font-semibold text-sm shadow-sm bg-white outline-none" placeholder="ระบุวัน" autocomplete="off">
+      <button type="button" onclick="generateCustomText()" class="flex-1 bg-purple-500 text-white font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">ตกลง</button>
     </div>
   </div>
 
-  <!-- ⚙️ ปุ่มตั้งค่าและปุ่มออก ย้ายมาอยู่ "มุมขวาล่างของจอแบบลอยตัว" (ไม่ทับข้อความ 100%) -->
-  <div class="fixed bottom-4 right-4 z-50 flex gap-2">
-    <button onclick="openSettings()" class="text-xs bg-white/90 hover:bg-white text-gray-700 px-3.5 py-2 rounded-full shadow-lg font-bold border border-purple-200 backdrop-blur-md">⚙️ ตั้งค่า</button>
-    <button onclick="doLogout()" class="text-xs bg-pink-500 hover:bg-pink-600 text-white px-3.5 py-2 rounded-full shadow-lg font-bold">🚪 ออก</button>
+  <!-- ⚙️ ปุ่มลอยมุมขวาล่าง -->
+  <div id="floatingMenu" class="fixed bottom-5 right-5 z-[100] flex gap-2 hidden">
+    <button onclick="openSettings()" class="text-xs bg-white/95 text-gray-700 px-4 py-2.5 rounded-full shadow-lg font-bold border border-purple-200 backdrop-blur-md active:scale-95 transition-transform">⚙️ ตั้งค่า</button>
+    <button onclick="doLogout()" class="text-xs bg-pink-500 text-white px-4 py-2.5 rounded-full shadow-lg font-bold active:scale-95 transition-transform border border-pink-600">🚪 ออก</button>
   </div>
 
-  <!-- Modal ตั้งค่า -->
-  <div id="settingsModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
-    <div class="bg-white w-full max-w-lg rounded-3xl p-6 md:p-8 shadow-2xl max-h-[90vh] overflow-y-auto border border-purple-100">
-      <h2 class="text-xl font-bold text-gray-800 mb-4 text-center">☁️ ตั้งค่าข้อความบน Cloud</h2>
+  <!-- ☁️ Modal ตั้งค่าบน Cloud -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] hidden flex-col items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto border border-purple-100">
+      <h2 class="text-xl font-bold text-purple-800 mb-4 text-center">☁️ ตั้งค่าข้อความบน Cloud</h2>
       
       <label class="block text-xs font-bold text-gray-600 mb-1 mt-3">💬 เงื่อนไขการใช้งาน (บนสุด)</label>
-      <textarea id="tplCondition" rows="4" class="w-full p-3 border border-purple-100 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300" spellcheck="false"></textarea>
+      <textarea id="tplCondition" rows="4" class="w-full p-3 border border-purple-200 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300 outline-none" spellcheck="false"></textarea>
 
       <label class="block text-xs font-bold text-gray-600 mb-1 mt-3">📧 วิธีเข้าสู่ระบบ (กรณีอีเมล)</label>
-      <textarea id="tplHowToEmail" rows="5" class="w-full p-3 border border-purple-100 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300" spellcheck="false"></textarea>
+      <textarea id="tplHowToEmail" rows="5" class="w-full p-3 border border-purple-200 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300 outline-none" spellcheck="false"></textarea>
 
       <label class="block text-xs font-bold text-gray-600 mb-1 mt-3">📱 วิธีเข้าสู่ระบบ (กรณีเบอร์โทร)</label>
-      <p class="text-[11px] text-pink-500 mb-1 font-medium">💡 ใส่คำว่า <span class="bg-pink-50 px-1.5 py-0.5 rounded text-pink-600 font-semibold">{PHONE_PREFIX}</span> เพื่อให้ระบบเติม prefix อัตโนมัติ</p>
-      <textarea id="tplHowToPhone" rows="5" class="w-full p-3 border border-purple-100 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300" spellcheck="false"></textarea>
+      <p class="text-[10px] text-pink-500 mb-1 font-medium">💡 ใส่คำว่า <span class="bg-pink-100 px-1 py-0.5 rounded text-pink-600 font-bold">{PHONE_PREFIX}</span> เพื่อให้ระบบเติม prefix อัตโนมัติ</p>
+      <textarea id="tplHowToPhone" rows="5" class="w-full p-3 border border-purple-200 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300 outline-none" spellcheck="false"></textarea>
 
       <label class="block text-xs font-bold text-gray-600 mb-1 mt-3">🚨 คำเตือนออกจากระบบ (ล่างสุด)</label>
-      <textarea id="tplWarning" rows="3" class="w-full p-3 border border-purple-100 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300" spellcheck="false"></textarea>
+      <textarea id="tplWarning" rows="3" class="w-full p-3 border border-purple-200 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300 outline-none" spellcheck="false"></textarea>
       
       <label class="block text-xs font-bold text-gray-600 mb-1 mt-3">🙏 คำขอบคุณท้ายข้อความ</label>
-      <textarea id="tplThankYou" rows="2" class="w-full p-3 border border-purple-100 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300" spellcheck="false"></textarea>
+      <textarea id="tplThankYou" rows="2" class="w-full p-3 border border-purple-200 rounded-xl text-xs bg-gray-50 focus:bg-white focus:border-pink-300 outline-none" spellcheck="false"></textarea>
 
       <div class="flex gap-3 mt-6">
-        <button onclick="closeSettings()" class="w-1/3 bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold py-3 rounded-2xl text-sm">ยกเลิก</button>
-        <button id="saveBtn" onclick="saveSettingsOnCloud()" class="w-2/3 bg-gradient-to-r from-pink-400 to-purple-400 text-white font-semibold py-3 rounded-2xl shadow-md text-sm">☁️ เซฟขึ้น Cloud</button>
+        <button onclick="closeSettings()" class="w-1/3 bg-gray-200 text-gray-700 font-semibold py-3 rounded-2xl text-sm active:scale-95 transition-transform">ยกเลิก</button>
+        <button id="saveBtn" onclick="saveSettingsOnCloud()" class="w-2/3 bg-gradient-to-r from-pink-400 to-purple-400 text-white font-semibold py-3 rounded-2xl shadow-md text-sm active:scale-95 transition-transform">☁️ เซฟขึ้น Cloud</button>
       </div>
     </div>
   </div>
@@ -148,10 +170,12 @@
       if(currentUser) {
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('appContent').style.display = 'block';
+        document.getElementById('floatingMenu').style.display = 'flex';
         document.getElementById('displayUsername').innerText = currentUser;
       } else {
         document.getElementById('loginScreen').style.display = 'flex';
         document.getElementById('appContent').style.display = 'none';
+        document.getElementById('floatingMenu').style.display = 'none';
       }
 
       document.getElementById('selectedApp').addEventListener('change', function() {
@@ -167,7 +191,7 @@
     async function doLogin() {
       const user = document.getElementById('loginUser').value.trim();
       const pass = document.getElementById('loginPass').value.trim();
-      if(!user || !pass) return showToast("⚠️ กรอกชื่อกับรหัสก่อนสิคะแม่!", false);
+      if(!user || !pass) return showToast("⚠️ กรอกชื่อกับรหัสให้ครบก่อนนะคะแม่!", false);
 
       const btn = document.getElementById('loginBtn');
       btn.innerText = "⏳ กำลังตรวจสอบ...";
@@ -194,6 +218,7 @@
 
           document.getElementById('loginScreen').style.display = 'none';
           document.getElementById('appContent').style.display = 'block';
+          document.getElementById('floatingMenu').style.display = 'flex';
           document.getElementById('displayUsername').innerText = user;
           showToast("🎉 เข้าสู่ระบบสำเร็จ!", true);
         } else {
@@ -211,6 +236,7 @@
       localStorage.removeItem('magicTextUser');
       document.getElementById('loginScreen').style.display = 'flex';
       document.getElementById('appContent').style.display = 'none';
+      document.getElementById('floatingMenu').style.display = 'none';
       document.getElementById('loginUser').value = '';
       document.getElementById('loginPass').value = '';
       showToast("👋 ออกจากระบบแล้ว", true);
@@ -246,11 +272,7 @@
         const response = await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ 
-            action: 'save', 
-            user: currentUser, 
-            data: JSON.stringify(newTpls) 
-          })
+          body: new URLSearchParams({ action: 'save', user: currentUser, data: JSON.stringify(newTpls) })
         });
         const result = await response.json();
         
@@ -273,17 +295,18 @@
       const toast = document.getElementById('toast');
       toast.innerText = message;
       toast.className = isSuccess 
-        ? 'fixed top-6 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-xl z-[200] transition-all duration-300 font-medium text-sm whitespace-nowrap opacity-100'
-        : 'fixed top-6 left-1/2 transform -translate-x-1/2 bg-pink-500 text-white px-6 py-3 rounded-full shadow-xl z-[200] transition-all duration-300 font-medium text-sm whitespace-nowrap opacity-100';
+        ? 'fixed top-6 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-xl z-[250] transition-all duration-300 font-medium text-sm whitespace-nowrap opacity-100'
+        : 'fixed top-6 left-1/2 transform -translate-x-1/2 bg-pink-500 text-white px-6 py-3 rounded-full shadow-xl z-[250] transition-all duration-300 font-medium text-sm whitespace-nowrap opacity-100';
       if (navigator.vibrate) navigator.vibrate(40);
       setTimeout(() => { 
-        toast.className = 'fixed top-6 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-xl opacity-0 pointer-events-none z-[200] transition-all duration-300 font-medium text-sm whitespace-nowrap'; 
+        toast.className = 'fixed top-6 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-xl opacity-0 pointer-events-none z-[250] transition-all duration-300 font-medium text-sm whitespace-nowrap'; 
       }, 2200);
     }
 
     function hideKeyboard() {
       document.getElementById('rawData').blur();
       document.getElementById('customDays').blur();
+      document.getElementById('customAppName').blur();
     }
 
     function resetAll() {
@@ -291,6 +314,7 @@
       document.getElementById('customDays').value = '';
       document.getElementById('finalText').value = '';
       document.getElementById('selectedApp').selectedIndex = 0;
+      document.getElementById('phoneCountrySelect').selectedIndex = 0;
       document.getElementById('customAppBox').style.display = 'none';
       document.getElementById('customAppName').value = '';
       document.getElementById('resultBox').style.display = 'none';
@@ -300,6 +324,128 @@
 
     function handleEnter(event) {
       if (event.key === 'Enter') { event.preventDefault(); generateCustomText(); }
+    }
+
+    // 🧠 ตัวตรวจจับบัญชีและรหัสผ่านขั้นเทพ (รองรับทุกฟอร์แมตจีน + ข้อความสำเร็จรูป)
+    function parseAccountData(rawText) {
+      let id = "";
+      let password = "";
+      let detectedCountryFromText = null;
+
+      // 0. ตรวจจับรหัสประเทศที่ซัพพลายเออร์ระบุไว้ในข้อความ เช่น +62, （+62）, 【+852】, +1
+      if (/(?:\+62|（62）|\(62\)|【62】)/.test(rawText)) {
+        detectedCountryFromText = "🇮🇩 +62 (Indonesia)";
+      } else if (/(?:\+852|（852）|\(852\)|【852】)/.test(rawText)) {
+        detectedCountryFromText = "🇭🇰 +852 (HongKong)";
+      } else if (/(?:\+1\b|（\+1）|\(\+1\)|【\+1】)/.test(rawText)) {
+        detectedCountryFromText = "🇨🇦 +1 (Canada)";
+      } else if (/(?:\+86|（\+86）|\(\+86\)|【\+86】)/.test(rawText) && !/默认是\+86/.test(rawText)) {
+        detectedCountryFromText = "🇨🇳 +86 (China)";
+      }
+
+      // 1. กรณีหลงก๊อปข้อความสำเร็จรูปที่สร้างแล้วมาวางซ้ำ!
+      if (rawText.includes("𝐀𝐜𝐜𝐨𝐮𝐧𝐭 𝐈𝐧𝐟𝐨") || rawText.includes("𝐏𝐚𝐬𝐬𝐰𝐨𝐫𝐝")) {
+        const emailSaved = rawText.match(/𝐄𝐦𝐚𝐢𝐥\s*:\s*([^\s\n]+)/);
+        const phoneSaved = rawText.match(/𝐏𝐡𝐨𝐧𝐞\s*\(([^)]+)\)\s*:\s*([^\s\n]+)/);
+        const passSaved = rawText.match(/𝐏𝐚𝐬𝐬𝐰𝐨𝐫𝐝\s*:\s*([^\s\n]+)/);
+
+        if (emailSaved) id = emailSaved[1];
+        if (phoneSaved) {
+          detectedCountryFromText = phoneSaved[1].trim();
+          id = phoneSaved[2];
+        }
+        if (passSaved && passSaved[1] !== '-') password = passSaved[1];
+
+        if (id) return { id, password, detectedCountryFromText };
+      }
+
+      // 2. กรณีฟอร์แมตภาษาไทย (เมล: / เบอร์: / รหัส:)
+      if (rawText.match(/(?:อี)?เมล\s*:/) || rawText.match(/รหัส(?:ผ่าน)?\s*:/) || rawText.match(/เบอร์(?:โทร)?\s*:/)) {
+        const mailMatch = rawText.match(/(?:อี)?เมล\s*:\s*([^\s\n]+)/);
+        const phoneMatch = rawText.match(/เบอร์(?:โทร)?\s*:\s*([^\s\n]+)/);
+        const passMatch = rawText.match(/รหัส(?:ผ่าน)?\s*:\s*([^\s\n]+)/);
+        if (mailMatch) id = mailMatch[1];
+        else if (phoneMatch) id = phoneMatch[1];
+        if (passMatch) password = passMatch[1];
+        return { id, password, detectedCountryFromText };
+      }
+
+      // 3. กรณีฟอร์แมตจีน (รองรับทั้ง 密码, 蜜玛, 账号, 帐呺, 号 และกรณีขึ้นบรรทัดใหม่คั่น!)
+      // หารหัสผ่านหลัง 密码 หรือ 蜜玛 (แม้จะอยู่คนละบรรทัดหรือมี : / ： คั่น)
+      const cnPassMatch = rawText.match(/(?:密码|蜜玛)\s*[:：]?\s*([^\s\n\u4e00-\u9fa5]+)/);
+      if (cnPassMatch) {
+        password = cnPassMatch[1].trim();
+      }
+
+      // หาบัญชี/เบอร์หลัง 账号 / 帐呺 / 号 (เช่น +852 帐呺【7】: 69080577 หรือ 号：96947505)
+      const cnAccMatch = rawText.match(/(?:账号|帐呺|号)(?:【[^】]*】|\[[^\]]*\])?\s*[:：]?\s*([A-Za-z0-9@._+-]+)/);
+      if (cnAccMatch) {
+        id = cnAccMatch[1].trim();
+      }
+
+      // ถ้ายังไม่เจอ id ให้ดูบรรทัดแรกที่เป็นตัวเลขล้วน (6-15 หลัก) หรืออีเมล (เช่น 87818783273 หรือ 96947505)
+      if (!id) {
+        const lines = rawText.split('\n').map(l => l.trim()).filter(l => l !== "");
+        for (const line of lines) {
+          // ข้ามบรรทัดที่ขึ้นต้นด้วย : หรือเป็นคำว่า 蜜玛 / 密码
+          const cleanedLine = line.replace(/^[:：\s]+/, '');
+          if (!cleanedLine) continue;
+          if (/^(?:密码|蜜玛|登录|有些|注意|发号|多设备|1个账号|专辑名称)/.test(cleanedLine)) continue;
+
+          // เช็กอีเมล
+          const emailInLine = cleanedLine.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+          if (emailInLine) {
+            id = emailInLine[0];
+            break;
+          }
+
+          // เช็กเบอร์โทร (ตัวเลข 7-15 หลัก เช่น 87818783273 หรือ 96947505)
+          const phoneInLine = cleanedLine.match(/(?<!\+)\b\d{7,15}\b/);
+          if (phoneInLine && phoneInLine[0] !== password) {
+            id = phoneInLine[0];
+            break;
+          }
+        }
+      }
+
+      // กรณีไม่มีคำนำหน้าเลย เช่น วาง 2 บรรทัดติดกันตรงๆ (บรรทัด 1 บัญชี, บรรทัด 2 รหัส)
+      if (!id || !password) {
+        const cleanLines = rawText
+          .split('\n')
+          .map(line => line.replace(/^[:：\s]+/, '').trim())
+          .filter(line => line !== "" && !/^(?:密码|蜜玛)\s*[:：]?$/.test(line));
+
+        if (!id && cleanLines.length >= 1) {
+          id = cleanLines[0].split(/\s+/)[0];
+        }
+        if (!password && cleanLines.length >= 2) {
+          const secondCandidate = cleanLines[1].replace(/^(?:密码|蜜玛)\s*[:：]?\s*/, '').split(/\s+/)[0];
+          if (secondCandidate && secondCandidate !== id) {
+            password = secondCandidate;
+          }
+        }
+      }
+
+      return { id, password, detectedCountryFromText };
+    }
+
+    function detectPhonePrefix(phoneId, selectedCountry, detectedCountryFromText) {
+      // ถ้าเลือกแมนนวลไว้ ให้ยึดตามที่เลือกเสมอ
+      if (selectedCountry && selectedCountry !== 'auto') {
+        return selectedCountry;
+      }
+      // ถ้าโหมดออโต้ และในข้อความซัพพลายเออร์ระบุประเทศมาชัดเจน ให้ใช้ตามข้อความนั้น
+      if (detectedCountryFromText) {
+        return detectedCountryFromText;
+      }
+      // ถ้าไม่ระบุ ให้เดาจากเบอร์
+      const cleanPhone = String(phoneId || '').trim();
+      const digitOnly = cleanPhone.replace(/\D/g, '');
+      if (cleanPhone.startsWith('+62') || digitOnly.startsWith('62')) return "🇮🇩 +62 (Indonesia)";
+      if (cleanPhone.startsWith('+1') || (digitOnly.length === 10 && digitOnly.startsWith('1'))) return "🇨🇦 +1 (Canada)";
+      if (digitOnly.length === 11) return "🇨🇳 +86 (China)";
+      if (digitOnly.length === 8) return "🇭🇰 +852 (HongKong)";
+      return "🇭🇰 +852 (HongKong)";
     }
 
     function generateText(days) {
@@ -314,37 +460,16 @@
       const rawText = document.getElementById('rawData').value.trim();
       if (!rawText) return showToast("⚠️ ว้ายยย ลืมวางข้อมูลค่ะซิส!", false);
 
-      let id = "", password = "";
-      const cleanLines = rawText.split('\n').map(line => line.trim()).filter(line => line !== "");
-      
-      if (rawText.match(/(?:อี)?เมล\s*:/) || rawText.match(/รหัส(?:ผ่าน)?\s*:/) || rawText.match(/เบอร์(?:โทร)?\s*:/)) {
-        const mailMatch = rawText.match(/(?:อี)?เมล\s*:\s*([^\s]+)/);
-        const phoneMatch = rawText.match(/เบอร์(?:โทร)?\s*:\s*([^\s]+)/);
-        const passMatch = rawText.match(/รหัส(?:ผ่าน)?\s*:\s*([^\s]+)/);
-        if (mailMatch) id = mailMatch[1];
-        else if (phoneMatch) id = phoneMatch[1];
-        if (passMatch) password = passMatch[1];
-      } else if (rawText.includes("密码")) {
-        try {
-          id = rawText.split("密码")[0].trim();
-          let rest = rawText.split("密码")[1];
-          password = rest.includes("链接") ? rest.split("链接")[0].trim() : rest.trim();
-        } catch (e) { id = rawText; }
-      } else if (cleanLines.length >= 2) {
-        id = cleanLines[0]; password = cleanLines[1];   
-      } else { id = rawText.trim(); }
+      const { id, password, detectedCountryFromText } = parseAccountData(rawText);
 
-      const isEmail = /@[^\s@]+\.[^\s@]+/.test(id) || id.includes('@') || rawText.match(/(?:อี)?เมล\s*:/);
+      const isEmail = /@[^\s@]+\.[^\s@]+/.test(id) || (id.includes('@') && !/^[^\s@]+@$/.test(id)) || rawText.match(/(?:อี)?เมล\s*:/);
       let idLabel = "", phoneHowToText = "";
 
       if (isEmail) {
         idLabel = `📧 𝐄𝐦𝐚𝐢𝐥 : ${id}`;
       } else {
-        const digitOnly = id.replace(/\D/g, ''); 
-        let prefixLabel = "+852 (HongKong)"; 
-        if (digitOnly.length === 11) prefixLabel = "+86 (China)";
-        else if (digitOnly.length === 8) prefixLabel = "+852 (HongKong)";
-        
+        const selectedCountry = document.getElementById('phoneCountrySelect').value;
+        const prefixLabel = detectPhonePrefix(id, selectedCountry, detectedCountryFromText);
         idLabel = `📱 𝐏𝐡𝐨𝐧𝐞 (${prefixLabel}) : ${id}`;
         phoneHowToText = userTemplates.howToPhone.replace(/{PHONE_PREFIX}/g, prefixLabel);
       }
