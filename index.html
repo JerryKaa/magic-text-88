@@ -87,7 +87,7 @@ body { font-family: 'Prompt', sans-serif; background: linear-gradient(135deg, #f
 </div>
 <textarea id="rawData" rows="4" class="w-full p-3.5 border-2 border-purple-200 focus:border-pink-300 rounded-2xl mb-3 break-all text-xs shadow-sm bg-white/70 outline-none transition-all" placeholder="วางข้อมูลบัญชีหรือรหัสผ่านลงตรงนี้ได้เลย..." spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
 
-<p id="detectHint" class="text-[11px] font-medium text-purple-600 -mt-1 mb-3 hidden"></p>
+<p id="detectHint" class="text-[11px] font-medium text-purple-600 -mt-1 mb-3 hidden" style="white-space:pre-line"></p>
 
 <!-- เลือกประเทศหน้าเบอร์ (กรณีล็อกอินเบอร์โทร) -->
 <div class="mb-5">
@@ -211,11 +211,19 @@ if (!raw) { hint.style.display = 'none'; return; }
 const r = parseAccountData(raw);
 const isMail = /@[^\s@]+\.[^\s@]+/.test(r.id);
 let msg = isMail ? `🔎 จับได้: 📧 ${r.id}` : `🔎 จับได้: 📱 ${r.id} → ${detectPhonePrefix(r.id, document.getElementById('phoneCountrySelect').value, r.detectedCountryFromText)}`;
-if (!isMail && document.getElementById('phoneCountrySelect').value === 'auto') msg += r.detectedCountryFromText ? ' (จากข้อความร้าน)' : ' (เดาจากรูปแบบเบอร์)';
+const selC = document.getElementById('phoneCountrySelect').value;
+if (!isMail && selC === 'auto') msg += r.detectedCountryFromText ? ' (จากข้อความร้าน)' : (recalledCountry(r.id) ? ' (จำจากที่เคยเลือก)' : ' (เดาจากรูปแบบเบอร์)');
 msg += r.password ? ` · 🔑 ${r.password}` : ' · ⚠️ ไม่เจอรหัส';
+const warn = isMail ? '' : lengthWarning(r.id, detectPhonePrefix(r.id, selC, r.detectedCountryFromText));
+if (warn) msg += '\n' + warn;
 hint.textContent = msg; hint.style.display = 'block';
 }
-document.getElementById('phoneCountrySelect').addEventListener('change', updateDetectHint);
+document.getElementById('phoneCountrySelect').addEventListener('change', function() {
+// เลือกประเทศเองให้เบอร์ที่ไม่ได้บอกประเทศมา → จำไว้ใช้ครั้งหน้า
+const raw = document.getElementById('rawData').value.trim();
+if (raw && this.value !== 'auto') { const r = parseAccountData(raw); if (r.id && !/@/.test(r.id) && !r.detectedCountryFromText) rememberCountry(r.id, this.value); }
+updateDetectHint();
+});
 
 document.getElementById('rawData').addEventListener('input', function() {
 updateDetectHint();
@@ -553,6 +561,26 @@ function parseAccountData(rawText) {
   return { id, password, detectedCountryFromText, appName, days, reused: false };
 }
 
+// 🧠 ความจำของเครื่องนี้: ถ้าเคยเลือกประเทศเองให้เบอร์หน้าตาแบบไหน ครั้งหน้าจะเดาแบบนั้น
+const MEM_KEY = 'magicTextCountryMemory';
+const patternOf = (phoneId) => { const d = digitsOf(phoneId); return d ? d.length + ':' + d.slice(0, 1) : ''; };
+function rememberCountry(phoneId, label) {
+  try { const k = patternOf(phoneId); if (!k || !label || label === 'auto') return;
+    const m = JSON.parse(localStorage.getItem(MEM_KEY) || '{}'); m[k] = label; localStorage.setItem(MEM_KEY, JSON.stringify(m)); } catch (e) {}
+}
+function recalledCountry(phoneId) {
+  try { const m = JSON.parse(localStorage.getItem(MEM_KEY) || '{}'); return m[patternOf(phoneId)] || null; } catch (e) { return null; }
+}
+
+// ⚠️ เช็กว่าเบอร์ยาวเข้ากับประเทศไหม (เบอร์ที่ลูกค้าพิมพ์ ไม่รวมรหัสประเทศ)
+const LEN_OK = { '852': [8], '66': [9, 10], '62': [9, 10, 11, 12, 13], '86': [11], '1': [10], '44': [10, 11] };
+function lengthWarning(phoneId, label) {
+  const cc = (String(label || '').match(/\+(\d+)/) || [])[1];
+  const n = digitsOf(phoneId).length;
+  if (!cc || !LEN_OK[cc] || !n) return '';
+  return LEN_OK[cc].includes(n) ? '' : `⚠️ เบอร์ ${n} หลัก ไม่ค่อยตรงกับ ${label} เช็กอีกทีนะคะ`;
+}
+
 function detectPhonePrefix(phoneId, selectedCountry, detectedCountryFromText) {
   // เลือกแมนนวลไว้ → ยึดตามที่เลือกเสมอ
   if (selectedCountry && selectedCountry !== 'auto') return selectedCountry;
@@ -561,6 +589,8 @@ function detectPhonePrefix(phoneId, selectedCountry, detectedCountryFromText) {
   if (raw.startsWith('+') || raw.startsWith('00')) { const c = countryFromNumber(raw); if (c) return c; }
   // ข้อความซัพพลายเออร์ระบุประเทศ → ใช้ตามนั้น
   if (detectedCountryFromText) return detectedCountryFromText;
+  // เคยเลือกเองให้เบอร์แบบนี้ → ใช้ตามที่จำไว้
+  const mem = recalledCountry(raw); if (mem) return mem;
   // เดาจากรูปแบบเบอร์
   return countryFromNumber(raw) || COUNTRY['852'];
 }
