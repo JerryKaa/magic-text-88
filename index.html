@@ -87,6 +87,8 @@ body { font-family: 'Prompt', sans-serif; background: linear-gradient(135deg, #f
 </div>
 <textarea id="rawData" rows="4" class="w-full p-3.5 border-2 border-purple-200 focus:border-pink-300 rounded-2xl mb-3 break-all text-xs shadow-sm bg-white/70 outline-none transition-all" placeholder="วางข้อมูลบัญชีหรือรหัสผ่านลงตรงนี้ได้เลย..." spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
 
+<p id="detectHint" class="text-[11px] font-medium text-purple-600 -mt-1 mb-3 hidden"></p>
+
 <!-- เลือกประเทศหน้าเบอร์ (กรณีล็อกอินเบอร์โทร) -->
 <div class="mb-5">
 <label class="block text-xs font-bold mb-1.5 text-gray-600">🌍 ประเทศหน้าเบอร์ (กรณีใช้เบอร์โทร)</label>
@@ -96,6 +98,8 @@ body { font-family: 'Prompt', sans-serif; background: linear-gradient(135deg, #f
 <option value="🇮🇩 +62 (Indonesia)">🇮🇩 +62 (Indonesia)</option>
 <option value="🇭🇰 +852 (HongKong)">🇭🇰 +852 (HongKong)</option>
 <option value="🇨🇳 +86 (China)">🇨🇳 +86 (China)</option>
+<option value="🇹🇭 +66 (Thailand)">🇹🇭 +66 (Thailand)</option>
+<option value="🇬🇧 +44 (UK)">🇬🇧 +44 (UK)</option>
 </select>
 </div>
 
@@ -198,6 +202,35 @@ if (j.ok && j.templates) setTemplates(j.templates);
 window.onload = function() {
 showApp(!!(authToken && currentUser));
 if (authToken && currentUser) syncTemplates();
+
+// 🔎 แสดงผลที่ระบบจับได้ก่อนกดวัน (ไม่เปลี่ยนข้อความที่ส่งลูกค้า)
+function updateDetectHint() {
+const hint = document.getElementById('detectHint');
+const raw = document.getElementById('rawData').value.trim();
+if (!raw) { hint.style.display = 'none'; return; }
+const r = parseAccountData(raw);
+const isMail = /@[^\s@]+\.[^\s@]+/.test(r.id);
+let msg = isMail ? `🔎 จับได้: 📧 ${r.id}` : `🔎 จับได้: 📱 ${r.id} → ${detectPhonePrefix(r.id, document.getElementById('phoneCountrySelect').value, r.detectedCountryFromText)}`;
+if (!isMail && document.getElementById('phoneCountrySelect').value === 'auto') msg += r.detectedCountryFromText ? ' (จากข้อความร้าน)' : ' (เดาจากรูปแบบเบอร์)';
+msg += r.password ? ` · 🔑 ${r.password}` : ' · ⚠️ ไม่เจอรหัส';
+hint.textContent = msg; hint.style.display = 'block';
+}
+document.getElementById('phoneCountrySelect').addEventListener('change', updateDetectHint);
+
+document.getElementById('rawData').addEventListener('input', function() {
+updateDetectHint();
+const r = parseAccountData(this.value);
+if (!r.reused) return;
+// วางข้อความสำเร็จรูปซ้ำ → ดึงแอป/จำนวนวัน/ประเทศเดิมกลับมาให้ แล้วกดวันหรือ "ตกลง" เพื่อคำนวณใหม่ได้เลย
+const sel = document.getElementById('selectedApp');
+if (r.appName) {
+const opt = [...sel.options].find(o => o.value === r.appName);
+if (opt) { sel.value = r.appName; document.getElementById('customAppBox').style.display = 'none'; }
+else { sel.value = 'อื่นๆ'; document.getElementById('customAppBox').style.display = 'block'; document.getElementById('customAppName').value = r.appName; }
+}
+if (r.days) document.getElementById('customDays').value = r.days;
+showToast("♻️ ดึงข้อมูลเดิมกลับมาแล้ว กดวันเพื่อคำนวณใหม่ได้เลย", true);
+});
 
 document.getElementById('selectedApp').addEventListener('change', function() {
 const customBox = document.getElementById('customAppBox');
@@ -344,6 +377,7 @@ document.getElementById('phoneCountrySelect').selectedIndex = 0;
 document.getElementById('customAppBox').style.display = 'none';
 document.getElementById('customAppName').value = '';
 document.getElementById('resultBox').style.display = 'none';
+document.getElementById('detectHint').style.display = 'none';
 hideKeyboard();
 showToast("🔄 ล้างข้อมูลเรียบร้อย", true);
 }
@@ -352,127 +386,185 @@ function handleEnter(event) {
 if (event.key === 'Enter') { event.preventDefault(); generateCustomText(); }
 }
 
-// 🧠 ตัวตรวจจับบัญชีและรหัสผ่านขั้นเทพ (รองรับทุกฟอร์แมตจีน + ข้อความสำเร็จรูป)
+// 🧠 ตัวแกะข้อมูลบัญชี v2 — แม่นขึ้น + รองรับ 🇹🇭 +66 + วางข้อความสำเร็จรูปซ้ำได้
+const COUNTRY = {
+  '1':   "🇨🇦 +1 (Canada)",
+  '62':  "🇮🇩 +62 (Indonesia)",
+  '66':  "🇹🇭 +66 (Thailand)",
+  '852': "🇭🇰 +852 (HongKong)",
+  '44':  "🇬🇧 +44 (UK)",
+  '86':  "🇨🇳 +86 (China)"
+};
+// ชื่อประเทศที่ซัพพลายเออร์ชอบเขียน (จีน/อังกฤษ/ไทย)
+const COUNTRY_WORDS = [
+  [/香港|港号|港區|港区|hong\s*kong|\bHK\b|ฮ่องกง/i, '852'],
+  [/印尼|印度尼西亚|indonesia|\bINDO\b|อินโด/i, '62'],
+  [/泰国|泰國|thailand|ไทย/i, '66'],
+  [/加拿大|canada|แคนาดา/i, '1'],
+  [/英国|英國|united\s*kingdom|\bUK\b|อังกฤษ/i, '44'],
+  [/中国大陆|大陆|內地|内地|china|จีน/i, '86']
+];
+
+const BOLD = { email: '𝐄𝐦𝐚𝐢𝐥', phone: '𝐏𝐡𝐨𝐧𝐞', pass: '𝐏𝐚𝐬𝐬𝐰𝐨𝐫𝐝', info: '𝐀𝐜𝐜𝐨𝐮𝐧𝐭 𝐈𝐧𝐟𝐨' };
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+
+const clean = (s) => String(s || '').replace(/[【】\[\]（）()「」<>《》"'“”‘’]/g, '').trim();
+const digitsOf = (s) => String(s || '').replace(/\D/g, '');
+
+// หา "+รหัสประเทศ" จากข้อความ (เอาอันที่อยู่ใกล้เบอร์/บัญชีที่สุด)
+function countryFromText(rawText, id) {
+  const t = String(rawText || '');
+  if (/默认是?\s*\+?86/.test(t) && !/\+\s*(?:1|62|66|852)\b/.test(t)) { /* ข้อความบอกว่าค่าเริ่มต้นเป็น +86 เฉยๆ */ }
+  const hits = [];
+  const re = /(?:\+|＋)\s*(852|86|62|66|44|1)(?!\d)|[【\[（(]\s*\+?\s*(852|86|62|66|44|1)\s*[】\]）)]/g;
+  let m;
+  while ((m = re.exec(t))) {
+    const code = m[1] || m[2];
+    const before = t.slice(Math.max(0, m.index - 8), m.index);
+    if (code === '86' && /默认|預設|预设/.test(before)) continue;   // "默认是+86" = แค่ค่าเริ่มต้นของแอป
+    hits.push({ code, at: m.index });
+  }
+  if (hits.length) {
+    const idAt = id ? t.indexOf(id) : -1;
+    if (idAt >= 0) hits.sort((a, b) => Math.abs(a.at - idAt) - Math.abs(b.at - idAt));
+    return COUNTRY[hits[0].code];
+  }
+  for (const [re2, code] of COUNTRY_WORDS) if (re2.test(t)) return COUNTRY[code];
+  return null;
+}
+
+// เดาประเทศจากรูปแบบเบอร์ (ตัดเฉพาะตัวเลข)
+function countryFromNumber(phoneId) {
+  const raw = String(phoneId || '').trim();
+  const d = digitsOf(raw);
+  if (!d) return null;
+  if (raw.startsWith('+') || raw.startsWith('00')) {
+    const dd = raw.startsWith('00') ? d.slice(2) : d;
+    for (const cc of ['852', '86', '62', '66', '44', '1']) if (dd.startsWith(cc)) return COUNTRY[cc];
+  }
+  // มีรหัสประเทศติดมาแต่ไม่มี +
+  if (/^852\d{8}$/.test(d)) return COUNTRY['852'];
+  if (/^86 ?1[3-9]\d{9}$/.test(d)) return COUNTRY['86'];
+  if (/^66[689]\d{8}$/.test(d)) return COUNTRY['66'];
+  if (/^628\d{8,11}$/.test(d)) return COUNTRY['62'];
+  if (/^447\d{9}$/.test(d)) return COUNTRY['44'];
+  if (/^1[3-9]\d{9}$/.test(d) && !raw.startsWith('+')) return COUNTRY['86'];   // จีน 11 หลัก ขึ้นต้น 13-19 (มาก่อนแคนาดา)
+  if (/^1[2-9]\d{9}$/.test(d)) return COUNTRY['1'];
+  // เบอร์ท้องถิ่น
+  if (/^[4-9]\d{7}$/.test(d)) return COUNTRY['852'];                 // ฮ่องกง 8 หลัก
+  if (/^1[3-9]\d{9}$/.test(d)) return COUNTRY['86'];                 // จีน 11 หลัก ขึ้นต้น 13-19
+  if (/^07\d{9}$/.test(d)) return COUNTRY['44'];                    // อังกฤษ 07xxx xxxxxx (11 หลัก)
+  if (/^0[689]\d{8}$/.test(d)) return COUNTRY['66'];                 // ไทย 0xx-xxx-xxxx (10 หลัก)
+  if (/^[689]\d{8}$/.test(d)) return COUNTRY['66'];                  // ไทยตัด 0 (9 หลัก)
+  if (/^08\d{9,11}$/.test(d)) return COUNTRY['62'];                  // อินโด 08xx 11-13 หลัก
+  if (/^8\d{9,11}$/.test(d)) return COUNTRY['62'];                   // อินโดตัด 0 (10-12 หลัก)
+  if (/^[2-79]\d{9}$/.test(d)) return COUNTRY['1'];                  // แคนาดา 10 หลัก
+  return null;
+}
+
 function parseAccountData(rawText) {
-let id = "";
-let password = "";
-let detectedCountryFromText = null;
+  const text = String(rawText || '').replace(/\r/g, '');
+  let id = '', password = '', detectedCountryFromText = null, appName = null, days = null;
 
-// 0. ตรวจจับรหัสประเทศที่ซัพพลายเออร์ระบุไว้ในข้อความ เช่น +62, （+62）, 【+852】, +1
-if (/(?:\+62|（62）|\(62\)|【62】)/.test(rawText)) {
-detectedCountryFromText = "🇮🇩 +62 (Indonesia)";
-} else if (/(?:\+852|（852）|\(852\)|【852】)/.test(rawText)) {
-detectedCountryFromText = "🇭🇰 +852 (HongKong)";
-} else if (/(?:\+1\b|（\+1）|\(\+1\)|【\+1】)/.test(rawText)) {
-detectedCountryFromText = "🇨🇦 +1 (Canada)";
-} else if (/(?:\+86|（\+86）|\(\+86\)|【\+86】)/.test(rawText) && !/默认是\+86/.test(rawText)) {
-detectedCountryFromText = "🇨🇳 +86 (China)";
-}
+  // 1) วางข้อความสำเร็จรูปของเราซ้ำ → ดึงกลับให้ครบ (อีเมล/เบอร์+ประเทศ/รหัส/แอป/วัน)
+  if (text.includes(BOLD.info) || text.includes(BOLD.pass)) {
+    const em = text.match(/𝐄𝐦𝐚𝐢𝐥\s*:\s*(\S+)/);
+    const ph = text.match(/𝐏𝐡𝐨𝐧𝐞\s*\((.+?)\)\s*:\s*(\S+)/);
+    const pw = text.match(/𝐏𝐚𝐬𝐬𝐰𝐨𝐫𝐝\s*:\s*(\S+)/);
+    const ap = text.match(/🛍️?\s*แอป\s*:\s*(.+?)\s*\((\d+(?:\.\d+)?)\s*วัน\)/);
+    if (em) id = em[1];
+    if (ph) { detectedCountryFromText = ph[1].trim(); id = ph[2]; }
+    if (pw && pw[1] !== '-') password = pw[1];
+    if (ap) { appName = ap[1].trim(); days = ap[2]; }
+    if (id) return { id, password, detectedCountryFromText, appName, days, reused: true };
+  }
 
-// 1. กรณีหลงก๊อปข้อความสำเร็จรูปที่สร้างแล้วมาวางซ้ำ!
-if (rawText.includes("𝐀𝐜𝐜𝐨𝐮𝐧𝐭 𝐈𝐧𝐟𝐨") || rawText.includes("𝐏𝐚𝐬𝐬𝐰𝐨𝐫𝐝")) {
-const emailSaved = rawText.match(/𝐄𝐦𝐚𝐢𝐥\s*:\s*([^\s\n]+)/);
-const phoneSaved = rawText.match(/𝐏𝐡𝐨𝐧𝐞\s*\(([^)]+)\)\s*:\s*([^\s\n]+)/);
-const passSaved = rawText.match(/𝐏𝐚𝐬𝐬𝐰𝐨𝐫𝐝\s*:\s*([^\s\n]+)/);
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
 
-if (emailSaved) id = emailSaved[1];
-if (phoneSaved) {
-detectedCountryFromText = phoneSaved[1].trim();
-id = phoneSaved[2];
-}
-if (passSaved && passSaved[1] !== '-') password = passSaved[1];
+  // 2) แบบ "บัญชี----รหัส" / "บัญชี|รหัส" / "บัญชี รหัส" ในบรรทัดเดียว (ร้านจีนชอบใช้)
+  for (const l of lines) {
+    const parts = l.split(/\s*(?:-{2,}|\||｜|丨|——|\t)\s*/).map((x) => clean(x)).filter(Boolean);
+    if (parts.length >= 2) {
+      const acc = parts[parts.length - 2].replace(/^.*?[:：]\s*/, ''), pw = parts[parts.length - 1];
+      if ((EMAIL_RE.test(acc) || digitsOf(acc).length >= 7) && pw.length >= 4) { id = acc; password = pw; break; }
+    }
+  }
 
-if (id) return { id, password, detectedCountryFromText };
-}
+  // 3) มีป้ายกำกับ (ไทย/อังกฤษ/จีน) — อีเมล/เบอร์/บัญชี + รหัสผ่าน (ค่าอาจอยู่บรรทัดถัดไป)
+  // ป้ายต้องตามด้วย : = หรือเว้นวรรค/【】 หรือจบบรรทัด (กันไปจับคำในรหัส เช่น Pass9988)
+  const END = '(?=\\s*(?:【[^】]*】|\\[[^\\]]*\\])?\\s*[:：=]|\\s|$)';
+  const LBL_ID = new RegExp('(?:(?:อี?เมล์?|e-?mail|เบอร์(?:โทร)?|account|acc|user(?:name)?|ไอดี|\\bid)' + END + '|邮箱|郵箱|手机号|手機號|电话|號碼|号码|账号|帳號|账户|帐号|帐呺|卡号|卡號|^号)', 'i');
+  const LBL_PW = new RegExp('(?:(?:รหัส(?:ผ่าน)?|pass(?:word)?|pwd|\\bpw|\\bmm)' + END + '|密码|密碼|蜜玛|秘码|蜜码)', 'i');
+  const valueAfter = (i, lbl) => {
+    const after = lines[i].split(lbl).slice(1).join('').replace(/^[^\S\n]*(?:【[^】]*】|\[[^\]]*\])?\s*[:：=]?\s*/, '');
+    const v = clean(after.split(/\s+/)[0].split(/[\u4e00-\u9fff]/)[0]);
+    if (v) return v;
+    const nl = lines[i + 1] || '';
+    if (!nl || LBL_ID.test(nl) || LBL_PW.test(nl)) return '';   // บรรทัดถัดไปเป็นป้ายอื่น ไม่ใช่ค่า
+    const nx = clean(nl.replace(/^[:：=\s]+/, '').split(/\s+/)[0]);
+    return nx;
+  };
+  if (!id || !password) {
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      const pwm = l.match(LBL_PW);
+      const idm = l.match(LBL_ID);
+      if (pwm && !password) {
+        const v = valueAfter(i, pwm[0]);
+        if (v && !LBL_ID.test(v)) password = v;
+      }
+      if (idm && !id && !(pwm && pwm.index < idm.index)) {
+        const v = valueAfter(i, idm[0]);
+        const em = v.match(EMAIL_RE);
+        if (em) id = em[0];
+        else if (digitsOf(v).length >= 7 && /^[+\d][\d\s-]*$/.test(v)) id = v;
+        else if (v && v.length >= 4 && !LBL_PW.test(v)) id = v;
+      }
+    }
+  }
 
-// 2. กรณีฟอร์แมตภาษาไทย (เมล: / เบอร์: / รหัส:)
-if (rawText.match(/(?:อี)?เมล\s*:/) || rawText.match(/รหัส(?:ผ่าน)?\s*:/) || rawText.match(/เบอร์(?:โทร)?\s*:/)) {
-const mailMatch = rawText.match(/(?:อี)?เมล\s*:\s*([^\s\n]+)/);
-const phoneMatch = rawText.match(/เบอร์(?:โทร)?\s*:\s*([^\s\n]+)/);
-const passMatch = rawText.match(/รหัส(?:ผ่าน)?\s*:\s*([^\s\n]+)/);
-if (mailMatch) id = mailMatch[1];
-else if (phoneMatch) id = phoneMatch[1];
-if (passMatch) password = passMatch[1];
-return { id, password, detectedCountryFromText };
-}
+  // 4) ไม่มีป้าย: หาอีเมล หรือเบอร์ 7-15 หลัก (รองรับ + และขีด/เว้นวรรค) แล้วเอาบรรทัดถัดไปเป็นรหัส
+  if (!id) {
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i].replace(/^[:：\s]+/, '');
+      const em = l.match(EMAIL_RE);
+      if (em) { id = em[0]; break; }
+      const ph = l.match(/(?<![\w])\+?\d[\d -]{5,17}\d(?![\w])/);
+      if (ph && digitsOf(ph[0]).length >= 7 && digitsOf(ph[0]).length <= 15 && clean(ph[0]) !== password) { id = ph[0].replace(/[\s-]/g, ''); break; }
+    }
+  }
+  if (!password && id) {
+    const at = lines.findIndex((l) => l.includes(id) || l.replace(/[\s-]/g, '').includes(id));
+    if (at >= 0) {
+      const restSame = lines[at].includes(id) ? lines[at].slice(lines[at].indexOf(id) + id.length).replace(/^[\s:：|,-]+/, '').replace(/^(?:密码|密碼|蜜玛|秘码|蜜码)\s*[:：]?\s*/, '').split(/\s+/)[0] : '';
+      const cand = clean(restSame) || (lines[at + 1] ? clean(lines[at + 1].replace(/^(?:密码|蜜玛|密碼|รหัส(?:ผ่าน)?|pass(?:word)?)(?:\s*[:：=]\s*|\s+)/i, '').replace(/^(?:密码|蜜玛|密碼)/, '').split(/\s+/)[0]) : '');
+      if (cand && cand !== id && cand.length >= 4 && !LBL_ID.test(cand)) password = cand;
+    }
+  }
+  if (!id && lines.length) id = clean(lines[0].split(/\s+/)[0]);
 
-// 3. กรณีฟอร์แมตจีน (รองรับทั้ง 密码, 蜜玛, 账号, 帐呺, 号 และกรณีขึ้นบรรทัดใหม่คั่น!)
-// หารหัสผ่านหลัง 密码 หรือ 蜜玛 (แม้จะอยู่คนละบรรทัดหรือมี : / ： คั่น)
-const cnPassMatch = rawText.match(/(?:密码|蜜玛)\s*[:：]?\s*([^\s\n一-龥]+)/);
-if (cnPassMatch) {
-password = cnPassMatch[1].trim();
-}
-
-// หาบัญชี/เบอร์หลัง 账号 / 帐呺 / 号 (เช่น +852 帐呺【7】: 69080577 หรือ 号：96947505)
-const cnAccMatch = rawText.match(/(?:账号|帐呺|号)(?:【[^】]*】|\[[^\]]*\])?\s*[:：]?\s*([A-Za-z0-9@._+-]+)/);
-if (cnAccMatch) {
-id = cnAccMatch[1].trim();
-}
-
-// ถ้ายังไม่เจอ id ให้ดูบรรทัดแรกที่เป็นตัวเลขล้วน (6-15 หลัก) หรืออีเมล (เช่น 87818783273 หรือ 96947505)
-if (!id) {
-const lines = rawText.split('\n').map(l => l.trim()).filter(l => l !== "");
-for (const line of lines) {
-// ข้ามบรรทัดที่ขึ้นต้นด้วย : หรือเป็นคำว่า 蜜玛 / 密码
-const cleanedLine = line.replace(/^[:：\s]+/, '');
-if (!cleanedLine) continue;
-if (/^(?:密码|蜜玛|登录|有些|注意|发号|多设备|1个账号|专辑名称)/.test(cleanedLine)) continue;
-
-// เช็กอีเมล
-const emailInLine = cleanedLine.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
-if (emailInLine) {
-id = emailInLine[0];
-break;
-}
-
-// เช็กเบอร์โทร (ตัวเลข 7-15 หลัก เช่น 87818783273 หรือ 96947505)
-const phoneInLine = cleanedLine.match(/(?<!\+)\b\d{7,15}\b/);
-if (phoneInLine && phoneInLine[0] !== password) {
-id = phoneInLine[0];
-break;
-}
-}
-}
-
-// กรณีไม่มีคำนำหน้าเลย เช่น วาง 2 บรรทัดติดกันตรงๆ (บรรทัด 1 บัญชี, บรรทัด 2 รหัส)
-if (!id || !password) {
-const cleanLines = rawText
-.split('\n')
-.map(line => line.replace(/^[:：\s]+/, '').trim())
-.filter(line => line !== "" && !/^(?:密码|蜜玛)\s*[:：]?$/.test(line));
-
-if (!id && cleanLines.length >= 1) {
-id = cleanLines[0].split(/\s+/)[0];
-}
-if (!password && cleanLines.length >= 2) {
-const secondCandidate = cleanLines[1].replace(/^(?:密码|蜜玛)\s*[:：]?\s*/, '').split(/\s+/)[0];
-if (secondCandidate && secondCandidate !== id) {
-password = secondCandidate;
-}
-}
-}
-
-return { id, password, detectedCountryFromText };
+  id = String(id || '').replace(/[，,。.;；]+$/, '');
+  password = String(password || '').replace(/[，,。;；]+$/, '');
+  if (!/@/.test(id)) id = id.replace(/[\s-]/g, '');
+  // เบอร์มี +รหัสประเทศติดมา (เช่น +66 855342501) → แยกรหัสประเทศออก เหลือเบอร์ที่ลูกค้าต้องพิมพ์ในแอป
+  const plus = id.match(/^(?:\+|00)(852|86|62|66|44|1)(\d{6,})$/);
+  if (plus) { detectedCountryFromText = COUNTRY[plus[1]]; id = plus[2]; }
+  detectedCountryFromText = detectedCountryFromText || countryFromText(text, id);
+  return { id, password, detectedCountryFromText, appName, days, reused: false };
 }
 
 function detectPhonePrefix(phoneId, selectedCountry, detectedCountryFromText) {
-// ถ้าเลือกแมนนวลไว้ ให้ยึดตามที่เลือกเสมอ
-if (selectedCountry && selectedCountry !== 'auto') {
-return selectedCountry;
+  // เลือกแมนนวลไว้ → ยึดตามที่เลือกเสมอ
+  if (selectedCountry && selectedCountry !== 'auto') return selectedCountry;
+  // ตัวเบอร์มี +รหัสประเทศมาเอง → เชื่อตัวเบอร์ก่อน
+  const raw = String(phoneId || '').trim();
+  if (raw.startsWith('+') || raw.startsWith('00')) { const c = countryFromNumber(raw); if (c) return c; }
+  // ข้อความซัพพลายเออร์ระบุประเทศ → ใช้ตามนั้น
+  if (detectedCountryFromText) return detectedCountryFromText;
+  // เดาจากรูปแบบเบอร์
+  return countryFromNumber(raw) || COUNTRY['852'];
 }
-// ถ้าโหมดออโต้ และในข้อความซัพพลายเออร์ระบุประเทศมาชัดเจน ให้ใช้ตามข้อความนั้น
-if (detectedCountryFromText) {
-return detectedCountryFromText;
-}
-// ถ้าไม่ระบุ ให้เดาจากเบอร์
-const cleanPhone = String(phoneId || '').trim();
-const digitOnly = cleanPhone.replace(/\D/g, '');
-if (cleanPhone.startsWith('+62') || digitOnly.startsWith('62')) return "🇮🇩 +62 (Indonesia)";
-if (cleanPhone.startsWith('+1') || (digitOnly.length === 10 && digitOnly.startsWith('1'))) return "🇨🇦 +1 (Canada)";
-if (digitOnly.length === 11) return "🇨🇳 +86 (China)";
-if (digitOnly.length === 8) return "🇭🇰 +852 (HongKong)";
-return "🇭🇰 +852 (HongKong)";
-}
+
 
 function generateText(days) {
 hideKeyboard();
