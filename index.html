@@ -110,8 +110,8 @@ body { font-family: 'Prompt', sans-serif; background: linear-gradient(135deg, #f
 <button type="button" onclick="generateText(3)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">3 วัน</button>
 <button type="button" onclick="generateText(5)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">5 วัน</button>
 <button type="button" onclick="generateText(7)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">7 วัน</button>
-<button type="button" onclick="generateText(14)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">14 วัน</button>
 <button type="button" onclick="generateText(28)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">28 วัน</button>
+<button type="button" onclick="generateText(30)" class="bg-white hover:bg-purple-50 border border-purple-100 text-purple-700 font-semibold py-3 rounded-xl text-sm shadow-sm active:scale-95 transition-transform">30 วัน</button>
 </div>
 
 <!-- พิมพ์วันเอง -->
@@ -653,5 +653,6 @@ el.select(); document.execCommand('copy'); document.body.removeChild(el);
 showToast("💖 ก๊อปปี้เรียบร้อย! พร้อมส่งแชทแตกค่ะแม่!", true);
 }
 </script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>
